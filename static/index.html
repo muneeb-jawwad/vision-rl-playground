@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RL Playground · Tabular Reinforcement Learning Lab</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/kiet-logo.jpg" alt="KIET Logo" class="kiet-logo" />
+      <div class="brand-text">
+        <h1>RL Playground · KIET</h1>
+        <p>Tabular Reinforcement Learning &amp; Vision Puzzle Lab</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="top-pill"><span class="dot" aria-hidden="true"></span><span id="topAlgorithm">Q-Learning</span></div>
+      <div class="top-pill ghost" id="topEnvironment">Camera / Image Puzzle</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel controls" aria-label="Experiment Configuration">
+      <section class="control-section">
+        <div class="section-head">
+          <span class="step-badge">1</span>
+          <div>
+            <h2>Algorithm</h2>
+            <p>Pick a learning method</p>
+          </div>
+        </div>
+        <div class="algorithm-list" id="algorithmList"></div>
+      </section>
+
+      <section class="control-section">
+        <div class="section-head">
+          <span class="step-badge">2</span>
+          <div>
+            <h2>Environment</h2>
+            <p>Where the agent learns</p>
+          </div>
+        </div>
+        <div class="environment-list" id="environmentList"></div>
+      </section>
+
+      <section class="control-section">
+        <div class="section-head">
+          <span class="step-badge">3</span>
+          <div>
+            <h2>Hyperparameters</h2>
+            <p>Tune the experiment</p>
+          </div>
+        </div>
+        <form id="paramsForm" class="params-form" autocomplete="off"></form>
+      </section>
+
+      <div class="formula-box">
+        <span class="formula-label">Update rule</span>
+        <code id="formulaText"></code>
+      </div>
+
+      <div class="control-actions">
+        <button id="runBtn" class="run-btn" type="button">
+          <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span class="run-btn-label">Run Experiment</span>
+          <span class="run-btn-spinner" hidden></span>
+        </button>
+        <button id="resetBtn" class="ghost-btn" type="button">Reset</button>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Experiment Workspace">
+      <!-- Vision-to-RL Photo Obstacle Maze Studio (shown when vision_maze is selected) -->
+      <section id="visionMazeStudio" class="card studio-card" hidden>
+        <div class="card-head studio-head">
+          <div>
+            <span class="result-tag">YOLOv8 Vision → RL</span>
+            <h2>Photo Obstacle Maze Setup</h2>
+            <p class="studio-sub">Take a photo or upload an image; YOLOv8 detects real-world obstacles and RL learns a safe path.</p>
+          </div>
+          <div class="studio-actions">
+            <button id="visionCameraBtn" class="btn-secondary" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Open Camera</span>
+            </button>
+            <label class="btn-secondary upload-label" for="visionUploadInput">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Upload Photo</span>
+              <input id="visionUploadInput" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="studio-body">
+          <div class="studio-preview-col">
+            <div class="preview-header">
+              <span class="preview-title">Photo + Obstacle Grid</span>
+              <span id="visionDetectBadge" class="badge-pill">Ready</span>
+            </div>
+            <div id="visionGridStage" class="vision-stage">
+              <img id="visionBgImg" alt="Uploaded environment for obstacle detection" hidden />
+              <div id="visionOverlayGrid" class="vision-overlay-grid"></div>
+            </div>
+          </div>
+
+          <div class="studio-config-col">
+            <div class="config-group">
+              <label for="visionSizeSelect">Maze Grid Resolution</label>
+              <select id="visionSizeSelect" class="select-input">
+                <option value="4">4 × 4 Grid</option>
+                <option value="5" selected>5 × 5 Grid</option>
+                <option value="6">6 × 6 Grid</option>
+              </select>
+            </div>
+            <div class="config-group">
+              <label for="visionClickMode">Click Cell Action</label>
+              <select id="visionClickMode" class="select-input">
+                <option value="H" selected>Toggle Obstacle / Hole (H)</option>
+                <option value="S">Place Start (S)</option>
+                <option value="G">Place Goal (G)</option>
+              </select>
+            </div>
+            <div class="studio-btn-row">
+              <button id="detectObstaclesBtn" class="btn-accent" type="button">
+                <span>Detect Obstacles (AI)</span>
+              </button>
+              <button id="visionSolveBtn" class="run-btn compact" type="button">
+                <span>Train &amp; Solve</span>
+              </button>
+            </div>
+            <div id="visionDetectionsList" class="detections-list"></div>
+            <p id="visionStatusMsg" class="camera-hint">Upload or capture a photo, then click Detect Obstacles (AI). You can also click any cell to adjust obstacles.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Camera / Image Puzzle Studio (shown when image_puzzle is selected) -->
+      <section id="puzzleStudio" class="card studio-card" hidden>
+        <div class="card-head studio-head">
+          <div>
+            <span class="result-tag">Vision Input</span>
+            <h2>Camera &amp; Image Puzzle Setup</h2>
+            <p class="studio-sub">Take a photo or upload an image, scramble the tiles, and let the RL agent restore it.</p>
+          </div>
+          <div class="studio-actions">
+            <button id="openCameraBtn" class="btn-secondary" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Open Camera</span>
+            </button>
+            <label class="btn-secondary upload-label" for="imageUploadInput">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Upload Image</span>
+              <input id="imageUploadInput" type="file" accept="image/*" hidden />
+            </label>
+            <button id="sampleImageBtn" class="btn-ghost-sm" type="button">Sample Art</button>
+          </div>
+        </div>
+
+        <div class="studio-body">
+          <div class="studio-preview-col">
+            <div class="preview-header">
+              <span class="preview-title">Scrambled Input State</span>
+              <span id="puzzleStateBadge" class="badge-pill">Ready</span>
+            </div>
+            <div id="studioPuzzlePreview" class="puzzle-board preview-board"></div>
+          </div>
+
+          <div class="studio-config-col">
+            <div class="config-group">
+              <label for="puzzleSizeSelect">Grid Size (Tabular MDP)</label>
+              <select id="puzzleSizeSelect" class="select-input">
+                <option value="2x2">2 × 2 (4 tiles · Instant)</option>
+                <option value="2x3" selected>2 × 3 (6 tiles · Fast)</option>
+                <option value="3x3">3 × 3 (9 tiles · Max)</option>
+              </select>
+            </div>
+            <div class="config-group">
+              <label for="scrambleDepthSelect">Scramble Depth</label>
+              <select id="scrambleDepthSelect" class="select-input">
+                <option value="4">Easy (4 moves)</option>
+                <option value="6" selected>Medium (6 moves)</option>
+                <option value="9">Hard (9 moves)</option>
+              </select>
+            </div>
+            <div class="studio-btn-row">
+              <button id="scrambleBtn" class="btn-accent" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Scramble Tiles</span>
+              </button>
+              <button id="solveNowBtn" class="run-btn compact" type="button">
+                <span>Train &amp; Solve</span>
+              </button>
+            </div>
+            <p id="cameraStatusMsg" class="camera-hint">Use your camera, upload any photo, or use the generated sample artwork.</p>
+          </div>
+        </div>
+      </section>
+
+      <div id="emptyState" class="empty-state">
+        <div class="empty-illustration" aria-hidden="true">
+          <span class="node"></span><span class="edge"></span>
+          <span class="node"></span><span class="edge"></span>
+          <span class="node"></span>
+        </div>
+        <h2>Select an algorithm and environment</h2>
+        <p>Run an experiment to watch the agent move, inspect live Bellman calculations, and view learning curves.</p>
+      </div>
+
+      <div id="loading" class="loading" hidden aria-live="polite">
+        <div class="loading-ring"></div>
+        <p id="loadingText">Running experiment…</p>
+      </div>
+
+      <div id="errorBox" class="error-box" role="alert" hidden></div>
+
+      <div id="results" class="results" hidden>
+        <div class="result-head">
+          <div>
+            <span class="result-tag" id="resultTag"></span>
+            <h2 id="resultTitle"></h2>
+            <p id="resultSubtitle"></p>
+          </div>
+          <div class="result-chip" id="resultEnvChip"></div>
+        </div>
+
+        <div class="summary-grid" id="summaryCards"></div>
+
+        <div class="vis-grid">
+          <div class="card viz-card" id="vizCard">
+            <div class="card-head">
+              <div>
+                <h3 id="vizTitle">Environment &amp; Agent</h3>
+                <span class="card-note" id="vizNote"></span>
+              </div>
+              <div id="replayControls" class="replay-controls" hidden>
+                <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play or pause agent replay">
+                  <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                  <svg id="pauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" hidden aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                  <span id="playPauseLabel">Play</span>
+                </button>
+                <button id="stepBtn" class="icon-btn" type="button" aria-label="Step forward one move">Step</button>
+                <button id="replayResetBtn" class="icon-btn" type="button" aria-label="Reset replay to start">Reset</button>
+                <select id="speedSelect" class="select-sm" aria-label="Replay speed">
+                  <option value="900">1x</option>
+                  <option value="400" selected>2x</option>
+                  <option value="160">5x</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="vizBody"></div>
+            <div class="viz-legend" id="vizLegend"></div>
+          </div>
+
+          <!-- Live Calculation Panel (Side-by-Side with Visual Agent) -->
+          <section id="calcPanel" class="card calc-card" hidden aria-live="polite">
+            <div class="card-head">
+              <div>
+                <h3>Live RL Calculation</h3>
+                <span class="card-note">Step-by-step Bellman &amp; Q-value math synced with agent</span>
+              </div>
+              <div class="calc-phase-tabs" id="tracePhaseTabs">
+                <button type="button" class="phase-tab active" data-phase="solve">Greedy Solve</button>
+                <button type="button" class="phase-tab" data-phase="train">Training Sample</button>
+              </div>
+            </div>
+
+            <div class="calc-grid">
+              <div class="calc-meta-row">
+                <div class="calc-stat">
+                  <span class="calc-k">Episode / Step</span>
+                  <span class="calc-v" id="calcStep">—</span>
+                </div>
+                <div class="calc-stat">
+                  <span class="calc-k">Mode</span>
+                  <span class="calc-v badge-mode" id="calcMode">—</span>
+                </div>
+                <div class="calc-stat">
+                  <span class="calc-k">Action</span>
+                  <span class="calc-v" id="calcAction">—</span>
+                </div>
+                <div class="calc-stat">
+                  <span class="calc-k">Reward (R)</span>
+                  <span class="calc-v" id="calcReward">—</span>
+                </div>
+                <div class="calc-stat">
+                  <span class="calc-k">TD Error (δ)</span>
+                  <span class="calc-v" id="calcTdError">—</span>
+                </div>
+              </div>
+
+              <div class="calc-formula-live">
+                <span class="calc-k">Live Update Equation</span>
+                <code id="calcFormulaLive">Press Play or Step to inspect live Bellman updates…</code>
+              </div>
+
+              <div class="calc-q-bars" id="calcQBars"></div>
+
+              <div class="calc-log-wrap">
+                <span class="calc-k">Step-by-Step Calculation Log</span>
+                <div id="calcStepLog" class="calc-step-log"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="card chart-card chart-card-wide">
+          <div class="card-head">
+            <h3 id="chartTitle">Learning curve</h3>
+            <span class="card-note" id="chartNote"></span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="mainChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card bars-card" id="barsCard" hidden>
+          <div class="card-head">
+            <h3 id="barsTitle">State values</h3>
+            <span class="card-note">Estimated vs exact</span>
+          </div>
+          <div class="canvas-wrap short">
+            <canvas id="barsChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card notes-card">
+          <div class="card-head">
+            <h3>Insights</h3>
+            <span class="card-note">How to read this result</span>
+          </div>
+          <ul id="notesList"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Camera Modal -->
+  <div id="cameraModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="cameraModalTitle">Capture Environment Photo</h3>
+        <button id="closeCameraBtn" class="icon-btn" type="button" aria-label="Close camera modal">Close</button>
+      </div>
+      <div class="camera-stage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="camera-crop-guide" aria-hidden="true"></div>
+      </div>
+      <div class="modal-foot">
+        <p id="cameraModalError" class="camera-error" hidden></p>
+        <div class="modal-actions">
+          <button id="capturePhotoBtn" class="run-btn compact" type="button">Capture &amp; Slice</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Built with Flask + NumPy + vanilla JS</span>
+    <span>Tabular RL &amp; Vision Puzzle Lab · All algorithms from scratch</span>
+  </footer>
+
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
